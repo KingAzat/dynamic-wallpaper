@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AndroidManifest.xml
+  ─────────────────────────────────────────────────────────────────────────
+  Key declarations:
+  · SET_WALLPAPER                   — required to call WallpaperManager
+  · READ_MEDIA_IMAGES               — Android 13+ photo access
+  · READ_EXTERNAL_STORAGE           — Android 12 and below
+  · RECEIVE_BOOT_COMPLETED          — re-register WorkManager after reboot
+  · REQUEST_IGNORE_BATTERY_OPTIMIZATIONS — ask user to exempt our app from
+                                         Doze so WorkManager fires on time
+  · FOREGROUND_SERVICE              — required on Android 9+ if we ever
+                                         use a foreground service (optional)
+  · WorkManager infrastructure is registered automatically via its own
+    manifest merge — no extra service declarations needed here.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ── Permissions ──────────────────────────────────────────────── -->
+
+    <!-- Set the device wallpaper (normal permission, auto-granted) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- Photo access — Android 13+ (API 33+) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+    <!-- Photo access — Android 12 and below (API ≤ 32) -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- Restart WorkManager schedule after device reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Allow user to exempt app from Doze/battery optimization -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Required for foreground service on Android 9+ (kept as fallback) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name="${applicationName}"
+        android:icon="@mipmap/launcher_icon"
+        android:label="WallScape"
+        android:supportsRtl="true"
+        android:theme="@style/LaunchTheme"
+        android:hardwareAccelerated="true"
+        android:requestLegacyExternalStorage="true"
+        tools:targetApi="31">
+
+        <!-- ── Main Activity ─────────────────────────────────────────── -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ── Boot Receiver ──────────────────────────────────────────── -->
+        <!--
+          Receives BOOT_COMPLETED to re-register the periodic WorkManager
+          job after the device is restarted. Without this, the wallpaper
+          schedule would stop after every reboot.
+        -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Flutter embedding metadata -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+    </application>
+
+</manifest>
